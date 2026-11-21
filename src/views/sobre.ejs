@@ -1,0 +1,108 @@
+<%- include('partials/head') %>
+<%- include('partials/navbar') %>
+
+<main id="conteudo" class="container conteudo conteudo--leitura">
+  <h1>Sobre o Janela Certa</h1>
+
+  <section class="cartao texto-corrido">
+    <h2>O problema</h2>
+    <p>
+      Pulverizar defensivo com vento forte, calor excessivo, umidade baixa ou chuva logo depois desperdiça produto,
+      contamina áreas vizinhas e reduz a eficácia da aplicação. Na irrigação, é comum regar "no olho", sem saber
+      quanta água a cultura perdeu de fato.
+    </p>
+    <p>
+      O Janela Certa usa a previsão do tempo da Open-Meteo para a localização exata de cada roça e aplica regras
+      simples e transparentes para indicar os melhores horários de pulverização e estimar a irrigação de cada dia.
+    </p>
+  </section>
+
+  <section class="cartao texto-corrido">
+    <h2>Como as horas de pulverização são classificadas</h2>
+    <p>Cada hora dos próximos 7 dias recebe uma classificação. A classificação final é a pior entre os critérios abaixo.</p>
+    <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Critérios de pulverização">
+      <table class="tabela">
+        <thead>
+          <tr><th scope="col">Critério</th><th scope="col">✓ Ideal</th><th scope="col">! Atenção</th><th scope="col">✕ Imprópria</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Vento</th>
+            <td><%= criterios.vento.minimoIdeal %> a <%= criterios.vento.maximoIdeal %> km/h</td>
+            <td>abaixo de <%= criterios.vento.minimoIdeal %> km/h (risco de inversão térmica) ou de <%= criterios.vento.maximoIdeal %> a <%= criterios.vento.maximoAceitavel %> km/h</td>
+            <td>acima de <%= criterios.vento.maximoAceitavel %> km/h ou rajadas acima de <%= criterios.vento.rajadaMaxima %> km/h</td>
+          </tr>
+          <tr>
+            <th scope="row">Temperatura</th>
+            <td>até <%= criterios.temperatura.maximaIdeal %> °C</td>
+            <td></td>
+            <td>acima de <%= criterios.temperatura.maximaIdeal %> °C</td>
+          </tr>
+          <tr>
+            <th scope="row">Umidade relativa</th>
+            <td>a partir de <%= criterios.umidade.minimaIdeal %>%</td>
+            <td>de <%= criterios.umidade.minimaAceitavel %>% a <%= criterios.umidade.minimaIdeal %>%</td>
+            <td>abaixo de <%= criterios.umidade.minimaAceitavel %>%</td>
+          </tr>
+          <tr>
+            <th scope="row">Chuva</th>
+            <td>sem chuva na hora e nas N horas seguintes</td>
+            <td>previsão de chuva indisponível</td>
+            <td>chuva prevista ou probabilidade acima de <%= criterios.chuva.probabilidadeMaxima %>% nesse período</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      N é o número de horas sem chuva exigido pelo produto (padrão de <%= criterios.chuva.horasSemChuvaPadrao %> h, ajustável em cada roça).
+      Horas ideais seguidas formam uma janela; janelas com menos de <%= criterios.janelas.duracaoMinimaHoras %> horas são descartadas.
+    </p>
+    <p class="aviso">
+      Esses limites são referências gerais de boas práticas de aplicação, e não regras oficiais de cada produto.
+      Sempre siga a bula e a orientação de um agrônomo.
+    </p>
+  </section>
+
+  <section class="cartao texto-corrido">
+    <h2>Como a irrigação é estimada</h2>
+    <p>O cálculo segue o método do coeficiente de cultura do boletim FAO-56:</p>
+    <ul>
+      <li><strong>ETc = ET0 × Kc</strong>: a ET0 (evapotranspiração de referência) vem da Open-Meteo, e o Kc depende da cultura e da fase.</li>
+      <li><strong>Chuva efetiva</strong> = chuva prevista × <%= formatar.numero(criterios.irrigacao.fatorChuvaEfetiva, 1) %>, a parte que a planta aproveita.</li>
+      <li><strong>Necessidade</strong> = ETc menos a chuva efetiva (nunca negativa). 1 mm equivale a 10.000 litros por hectare.</li>
+    </ul>
+    <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Coeficientes de cultura">
+      <table class="tabela">
+        <thead>
+          <tr><th scope="col">Cultura</th><% Object.values(fases).forEach(function (fase) { %><th scope="col"><%= fase %></th><% }) %></tr>
+        </thead>
+        <tbody>
+          <% Object.values(culturas).forEach(function (cultura) { %>
+            <tr>
+              <th scope="row"><%= cultura.nome %></th>
+              <% Object.keys(fases).forEach(function (fase) { %>
+                <td><%= cultura.kc ? formatar.numero(cultura.kc[fase], 2) : 'n/d' %></td>
+              <% }) %>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <p class="dica">
+      Valores da Tabela 12 da FAO-56. A fase de desenvolvimento usa a média entre a inicial e a intermediária.
+      O maracujá não consta na tabela e por isso aparece sem coeficiente.
+    </p>
+  </section>
+
+  <section class="cartao texto-corrido">
+    <h2>Fontes</h2>
+    <ul>
+      <li>Previsão do tempo: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, licença CC BY 4.0.</li>
+      <li>Coeficientes de cultura: Allen, R. G. et al. <a href="https://www.fao.org/4/x0490e/x0490e0b.htm" target="_blank" rel="noopener">Crop evapotranspiration, FAO Irrigation and Drainage Paper 56</a>. FAO, 1998.</li>
+      <li>Mapa: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© colaboradores do OpenStreetMap</a>.</li>
+    </ul>
+    <p>Projeto de portfólio desenvolvido por Erick Fabrício Souza dos Santos.</p>
+  </section>
+</main>
+
+<%- include('partials/footer') %>

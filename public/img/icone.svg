@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Janela Certa">
+  <rect width="64" height="64" rx="14" fill="#2f6b2f"/>
+  <path d="M32 12c-9 10-14 18-14 25a14 14 0 0 0 28 0c0-7-5-15-14-25z" fill="#e9f3e2"/>
+  <path d="M32 50V30m0 8 7-6m-7 11-6-5" stroke="#2f6b2f" stroke-width="3" stroke-linecap="round" fill="none"/>
+</svg>

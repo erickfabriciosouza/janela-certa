@@ -1,0 +1,35 @@
+<header class="topo">
+  <nav class="navbar container" aria-label="Navegação principal">
+    <a class="marca" href="/">
+      <img src="/img/icone.svg" alt="" width="32" height="32">
+      <span>Janela Certa</span>
+    </a>
+    <button class="botao-menu" type="button" aria-expanded="false" aria-controls="menu-principal">
+      <span class="botao-menu__barras" aria-hidden="true"></span>
+      <span class="visualmente-oculto">Abrir menu</span>
+    </button>
+    <ul class="menu" id="menu-principal">
+      <% if (produtor) { %>
+        <li><a href="/" <%- caminhoAtual === '/' ? 'aria-current="page"' : '' %>>Minhas roças</a></li>
+        <li><a href="/rocas/nova" <%- caminhoAtual === '/rocas/nova' ? 'aria-current="page"' : '' %>>Nova roça</a></li>
+        <li><a href="/perfil" <%- caminhoAtual === '/perfil' ? 'aria-current="page"' : '' %>>Perfil</a></li>
+        <li><a href="/sobre" <%- caminhoAtual === '/sobre' ? 'aria-current="page"' : '' %>>Sobre</a></li>
+        <li>
+          <form action="/logout" method="post">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="link-botao" type="submit">Sair</button>
+          </form>
+        </li>
+      <% } else { %>
+        <li><a href="/sobre" <%- caminhoAtual === '/sobre' ? 'aria-current="page"' : '' %>>Sobre</a></li>
+        <li><a href="/login" <%- caminhoAtual === '/login' ? 'aria-current="page"' : '' %>>Entrar</a></li>
+        <li><a class="botao botao--primario botao--pequeno" href="/cadastro">Criar conta</a></li>
+      <% } %>
+    </ul>
+  </nav>
+</header>
+<% if (modoSimulado) { %>
+<div class="faixa-simulado" role="status">
+  Modo de demonstração: a previsão exibida é simulada (USAR_DADOS_SIMULADOS=true).
+</div>
+<% } %>

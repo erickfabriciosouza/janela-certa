@@ -1,0 +1,178 @@
+<%- include('partials/head') %>
+<%- include('partials/navbar') %>
+
+<main id="conteudo" class="container conteudo">
+  <%- include('partials/mensagens') %>
+
+  <div class="cabecalho-pagina">
+    <div>
+      <p class="sobretitulo"><a href="/">Minhas roças</a> / Painel</p>
+      <h1><%= roca.nome %></h1>
+      <p class="texto-suave">
+        <%= culturas[roca.cultura].nome %> · fase <%= fases[roca.fase].toLowerCase() %> ·
+        <%= formatar.numero(roca.areaHa, 2) %> ha · exige <%= roca.horasSemChuva %> h sem chuva após aplicar
+      </p>
+    </div>
+    <a class="botao botao--secundario" href="/rocas/<%= roca.id %>/editar">Editar roça</a>
+  </div>
+
+  <% if (analise.erro) { %>
+    <div class="cartao vazio">
+      <h2>Previsão indisponível no momento</h2>
+      <p><%= analise.erro %></p>
+      <a class="botao botao--primario" href="/rocas/<%= roca.id %>">Tentar de novo</a>
+    </div>
+  <% } else { %>
+    <% const agora = analise.condicaoAgora; const proxima = analise.pulverizacao.proxima; const hoje = analise.irrigacaoHoje; %>
+
+    <section class="grade-kpi" aria-label="Resumo">
+      <article class="cartao kpi">
+        <h2 class="kpi__titulo">Condição agora</h2>
+        <% if (agora) { %>
+          <span class="selo selo--<%= formatar.classeCss(agora.classe) %>"><%= agora.classe === 'IDEAL' ? '✓' : (agora.classe === 'IMPRÓPRIA' ? '✕' : '!') %> <%= agora.classe %> para pulverizar</span>
+          <dl class="kpi__dados">
+            <div><dt>Vento</dt><dd><%= formatar.numero(agora.vento) %> km/h</dd></div>
+            <div><dt>Temperatura</dt><dd><%= formatar.numero(agora.temperatura) %> °C</dd></div>
+            <div><dt>Umidade</dt><dd><%= formatar.inteiro(agora.umidade) %>%</dd></div>
+            <div><dt>Chuva</dt><dd><%= formatar.numero(agora.precipitacao) %> mm</dd></div>
+          </dl>
+        <% } else { %>
+          <p>Sem dados para a hora atual.</p>
+        <% } %>
+      </article>
+
+      <article class="cartao kpi">
+        <h2 class="kpi__titulo">Próxima janela ideal</h2>
+        <% if (proxima) { %>
+          <p class="kpi__valor"><%= proxima.descricao %></p>
+          <p class="texto-suave"><%= proxima.duracaoHoras %> horas seguidas dentro dos critérios</p>
+        <% } else { %>
+          <p class="kpi__valor">Nenhuma nos próximos 7 dias</p>
+          <p class="texto-suave">Veja no gráfico os motivos de cada hora.</p>
+        <% } %>
+      </article>
+
+      <article class="cartao kpi">
+        <h2 class="kpi__titulo">Irrigação hoje</h2>
+        <% if (analise.irrigacao.semReferencia) { %>
+          <p class="kpi__valor kpi__valor--pequeno">Sem coeficiente de referência</p>
+          <p class="texto-suave"><%= culturas[roca.cultura].nome %> não consta na tabela da FAO-56.</p>
+        <% } else if (hoje && hoje.necessidadeMm !== null) { %>
+          <p class="kpi__valor"><%= formatar.numero(hoje.necessidadeMm) %> mm</p>
+          <p class="texto-suave">
+            <%= formatar.inteiro(hoje.necessidadeLitrosHa) %> L/ha ·
+            <%= formatar.inteiro(hoje.necessidadeLitrosHa * roca.areaHa) %> L na área toda
+          </p>
+        <% } else { %>
+          <p class="kpi__valor kpi__valor--pequeno">Dados indisponíveis</p>
+        <% } %>
+      </article>
+    </section>
+
+    <section class="cartao">
+      <div class="titulo-com-acao">
+        <h2 class="titulo-secao">Vento e umidade, hora a hora (próximos 3 dias)</h2>
+      </div>
+      <ul class="legenda" aria-label="Legenda das cores do gráfico">
+        <li><span class="legenda__cor legenda__cor--ideal" aria-hidden="true"></span> ✓ Ideal</li>
+        <li><span class="legenda__cor legenda__cor--atencao" aria-hidden="true"></span> ! Atenção</li>
+        <li><span class="legenda__cor legenda__cor--impropria" aria-hidden="true"></span> ✕ Imprópria</li>
+      </ul>
+      <div class="area-grafico">
+        <canvas id="grafico-horas" data-url="/api/rocas/<%= roca.id %>/previsao" role="img"
+          aria-label="Gráfico de vento e umidade por hora, com o fundo colorido conforme a classificação para pulverização. As janelas ideais estão listadas abaixo."></canvas>
+        <p class="estado-grafico" id="estado-grafico" role="status">Carregando gráfico...</p>
+      </div>
+      <p class="dica">Passe o mouse ou toque numa hora do gráfico para ver por que ela foi classificada assim.</p>
+    </section>
+
+    <div class="duas-colunas">
+      <section class="cartao">
+        <h2 class="titulo-secao">Melhores janelas para pulverizar</h2>
+        <% if (analise.pulverizacao.melhores.length) { %>
+          <ol class="lista-janelas">
+            <% analise.pulverizacao.melhores.forEach(function (janela) { %>
+              <li>
+                <span class="selo selo--ideal">✓ <%= janela.duracaoHoras %> h</span>
+                <span><%= janela.descricao %></span>
+              </li>
+            <% }) %>
+          </ol>
+        <% } else { %>
+          <p>Nenhuma janela de pelo menos <%= criterios.janelas.duracaoMinimaHoras %> horas ideais nos próximos 7 dias.</p>
+        <% } %>
+
+        <% const descartadas = analise.pulverizacao.horas.slice(0, 24).filter(function (h) { return h.classe !== 'IDEAL'; }); %>
+        <% if (descartadas.length) { %>
+          <details class="detalhes">
+            <summary>Por que as outras horas das próximas 24 h foram descartadas?</summary>
+            <ul class="lista-motivos">
+              <% descartadas.forEach(function (hora) { %>
+                <li>
+                  <span class="selo selo--<%= formatar.classeCss(hora.classe) %>"><%= hora.classe === 'IMPRÓPRIA' ? '✕' : '!' %> <%= formatar.dia(hora.tempo) %>, <%= formatar.hora(hora.tempo) %></span>
+                  <%= hora.motivos.join('; ') %>
+                </li>
+              <% }) %>
+            </ul>
+          </details>
+        <% } %>
+      </section>
+
+      <section class="cartao">
+        <h2 class="titulo-secao">Irrigação nos próximos 7 dias</h2>
+        <% if (analise.irrigacao.semReferencia) { %>
+          <p>A FAO-56 não traz coeficiente de cultura (Kc) para <%= culturas[roca.cultura].nome.toLowerCase() %>, então o Janela Certa não estima a irrigação. A previsão de chuva e de ET0 aparece abaixo para referência.</p>
+        <% } else { %>
+          <p class="texto-suave">Kc usado: <%= formatar.numero(analise.irrigacao.kc, 2) %> (<%= culturas[roca.cultura].nome %>, fase <%= fases[roca.fase].toLowerCase() %>).</p>
+        <% } %>
+        <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Tabela de irrigação">
+          <table class="tabela">
+            <thead>
+              <tr>
+                <th scope="col">Dia</th>
+                <th scope="col">ET0 (mm)</th>
+                <th scope="col">ETc (mm)</th>
+                <th scope="col">Chuva (mm)</th>
+                <th scope="col">Irrigar (mm)</th>
+                <th scope="col">Irrigar (L/ha)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% analise.irrigacao.dias.forEach(function (dia) { %>
+                <tr>
+                  <th scope="row"><%= dia.data === analise.hoje ? 'Hoje' : formatar.dia(dia.data) %></th>
+                  <td><%= formatar.numero(dia.et0) %></td>
+                  <td><%= formatar.numero(dia.etc) %></td>
+                  <td><%= formatar.numero(dia.chuvaPrevista) %></td>
+                  <td><strong><%= formatar.numero(dia.necessidadeMm) %></strong></td>
+                  <td><%= formatar.inteiro(dia.necessidadeLitrosHa) %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+            <% if (!analise.irrigacao.semReferencia) { %>
+              <tfoot>
+                <tr>
+                  <th scope="row">Total</th>
+                  <td colspan="3"></td>
+                  <td><strong><%= formatar.numero(analise.irrigacao.totalMm) %></strong></td>
+                  <td><%= formatar.inteiro(analise.irrigacao.totalLitrosHa) %></td>
+                </tr>
+              </tfoot>
+            <% } %>
+          </table>
+        </div>
+        <% if (!analise.irrigacao.semReferencia) { %>
+          <p class="dica">Na área toda (<%= formatar.numero(roca.areaHa, 2) %> ha): <strong><%= formatar.inteiro(analise.irrigacao.totalLitrosArea) %> litros</strong> nos 7 dias.</p>
+        <% } %>
+        <p class="aviso">Estimativa de referência (ETc = ET0 × Kc, menos <%= formatar.inteiro(criterios.irrigacao.fatorChuvaEfetiva * 100) %>% da chuva prevista). Não substitui a orientação de um agrônomo.</p>
+      </section>
+    </div>
+
+    <p class="fonte">
+      Dados: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a><%= analise.simulado ? ' (simulados)' : '' %> ·
+      atualizado em <%= formatar.dataHora(analise.atualizadoEm) %>
+    </p>
+  <% } %>
+</main>
+
+<%- include('partials/footer') %>

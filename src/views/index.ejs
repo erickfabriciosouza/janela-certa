@@ -1,0 +1,99 @@
+<%- include('partials/head') %>
+<%- include('partials/navbar') %>
+
+<main id="conteudo" class="container conteudo">
+  <%- include('partials/mensagens') %>
+
+  <% if (!resumos) { %>
+    <section class="destaque">
+      <div class="destaque__texto">
+        <p class="sobretitulo">Previsão do tempo a favor da lavoura</p>
+        <h1>Pulverize na hora certa e irrigue na medida certa.</h1>
+        <p class="destaque__lead">
+          Marque sua roça no mapa e o Janela Certa cruza a previsão do tempo com regras de boas práticas
+          para mostrar os melhores horários de aplicação e quanta água a cultura precisa.
+        </p>
+        <div class="grupo-botoes">
+          <a class="botao botao--primario" href="/cadastro">Criar conta grátis</a>
+          <a class="botao botao--secundario" href="/login">Já tenho conta</a>
+        </div>
+      </div>
+      <ul class="destaque__lista" aria-label="O que o Janela Certa faz">
+        <li class="cartao cartao--recurso">
+          <span class="icone-recurso" aria-hidden="true">💨</span>
+          <h2>Janelas de pulverização</h2>
+          <p>Cada hora dos próximos 7 dias é avaliada por vento, temperatura, umidade e chuva prevista.</p>
+        </li>
+        <li class="cartao cartao--recurso">
+          <span class="icone-recurso" aria-hidden="true">💧</span>
+          <h2>Necessidade de irrigação</h2>
+          <p>Estimativa diária em milímetros e litros por hectare, pelo método da FAO-56.</p>
+        </li>
+        <li class="cartao cartao--recurso">
+          <span class="icone-recurso" aria-hidden="true">✉️</span>
+          <h2>Alerta diário por e-mail</h2>
+          <p>Receba no fim da tarde o resumo do dia seguinte para todas as suas roças.</p>
+        </li>
+      </ul>
+    </section>
+  <% } else { %>
+    <div class="cabecalho-pagina">
+      <div>
+        <h1>Minhas roças</h1>
+        <p class="texto-suave">Próxima janela de pulverização e irrigação de hoje em cada área.</p>
+      </div>
+      <a class="botao botao--primario" href="/rocas/nova">+ Nova roça</a>
+    </div>
+
+    <% if (!resumos.length) { %>
+      <div class="cartao vazio">
+        <h2>Nenhuma roça cadastrada ainda</h2>
+        <p>Cadastre a primeira área para ver as janelas de pulverização e a irrigação recomendada.</p>
+        <a class="botao botao--primario" href="/rocas/nova">Cadastrar roça</a>
+      </div>
+    <% } else { %>
+      <ul class="grade-rocas">
+        <% resumos.forEach(function ({ roca, analise }) { %>
+          <li class="cartao cartao--roca">
+            <div class="cartao--roca__topo">
+              <h2><a href="/rocas/<%= roca.id %>"><%= roca.nome %></a></h2>
+              <span class="etiqueta"><%= culturas[roca.cultura].nome %> · <%= fases[roca.fase] %></span>
+            </div>
+            <% if (analise.erro) { %>
+              <p class="alerta alerta--erro"><%= analise.erro %></p>
+            <% } else { %>
+              <dl class="resumo">
+                <div>
+                  <dt>Próxima janela</dt>
+                  <dd>
+                    <% if (analise.pulverizacao.proxima) { %>
+                      <span class="selo selo--ideal">✓ <%= analise.pulverizacao.proxima.descricao %></span>
+                    <% } else { %>
+                      <span class="selo selo--impropria">✕ Nenhuma nos próximos dias</span>
+                    <% } %>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Irrigação hoje</dt>
+                  <dd>
+                    <% if (analise.irrigacao.semReferencia) { %>
+                      Sem coeficiente de referência
+                    <% } else if (analise.irrigacaoHoje && analise.irrigacaoHoje.necessidadeMm !== null) { %>
+                      <strong><%= formatar.numero(analise.irrigacaoHoje.necessidadeMm) %> mm</strong>
+                      (<%= formatar.inteiro(analise.irrigacaoHoje.necessidadeLitrosHa * roca.areaHa) %> L na área)
+                    <% } else { %>
+                      Dados indisponíveis
+                    <% } %>
+                  </dd>
+                </div>
+              </dl>
+            <% } %>
+            <a class="botao botao--secundario botao--bloco" href="/rocas/<%= roca.id %>">Ver painel</a>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  <% } %>
+</main>
+
+<%- include('partials/footer') %>

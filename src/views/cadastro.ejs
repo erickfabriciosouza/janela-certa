@@ -1,0 +1,34 @@
+<%- include('partials/head') %>
+<%- include('partials/navbar') %>
+
+<main id="conteudo" class="container conteudo conteudo--estreito">
+  <section class="cartao formulario-cartao">
+    <h1>Criar conta</h1>
+    <%- include('partials/mensagens') %>
+    <form action="/cadastro" method="post" class="formulario" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="campo">
+        <label for="nome">Nome</label>
+        <input id="nome" name="nome" type="text" autocomplete="name" required minlength="2" maxlength="80" value="<%= dados.nome || '' %>">
+      </div>
+      <div class="campo">
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="email" required value="<%= dados.email || '' %>">
+        <p class="dica">Os alertas diários são enviados para este endereço.</p>
+      </div>
+      <div class="campo">
+        <label for="senha">Senha</label>
+        <input id="senha" name="senha" type="password" autocomplete="new-password" required minlength="8" aria-describedby="dica-senha">
+        <p class="dica" id="dica-senha">Pelo menos 8 caracteres.</p>
+      </div>
+      <div class="campo">
+        <label for="confirmacaoSenha">Confirme a senha</label>
+        <input id="confirmacaoSenha" name="confirmacaoSenha" type="password" autocomplete="new-password" required>
+      </div>
+      <button class="botao botao--primario botao--bloco" type="submit">Criar conta</button>
+    </form>
+    <p class="texto-suave texto-centro">Já tem conta? <a href="/login">Entre aqui</a>.</p>
+  </section>
+</main>
+
+<%- include('partials/footer') %>

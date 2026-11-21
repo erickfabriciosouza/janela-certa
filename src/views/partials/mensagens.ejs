@@ -1,0 +1,14 @@
+<% (mensagens.sucesso || []).forEach(function (texto) { %>
+  <div class="alerta alerta--sucesso" role="status"><span aria-hidden="true">✓</span> <%= texto %></div>
+<% }) %>
+<% (mensagens.erro || []).forEach(function (texto) { %>
+  <div class="alerta alerta--erro" role="alert"><span aria-hidden="true">!</span> <%= texto %></div>
+<% }) %>
+<% if (typeof erros !== 'undefined' && erros.length) { %>
+  <div class="alerta alerta--erro" role="alert">
+    <strong>Corrija os pontos abaixo:</strong>
+    <ul>
+      <% erros.forEach(function (texto) { %><li><%= texto %></li><% }) %>
+    </ul>
+  </div>
+<% } %>

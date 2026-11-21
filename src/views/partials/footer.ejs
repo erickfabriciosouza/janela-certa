@@ -1,0 +1,17 @@
+<footer class="rodape">
+  <div class="container rodape__conteudo">
+    <p>Previsão do tempo: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Coeficientes de cultura: FAO-56.</p>
+    <p>Estimativas de referência. Não substituem a bula do produto nem a orientação de um agrônomo.</p>
+  </div>
+</footer>
+<script src="/js/comum.js" defer></script>
+<% if (typeof usarMapa !== 'undefined' && usarMapa) { %>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="/js/mapa.js" defer></script>
+<% } %>
+<% if (typeof usarGrafico !== 'undefined' && usarGrafico) { %>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js" integrity="sha384-Emf5ZVIUiarAdhkgtqK+5/Z5qIvM6QoVrS+qAVtfyZVuD5lIHrac0me485+Antp0" crossorigin="anonymous"></script>
+<script src="/js/graficos.js" defer></script>
+<% } %>
+</body>
+</html>

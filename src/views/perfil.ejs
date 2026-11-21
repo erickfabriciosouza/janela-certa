@@ -1,0 +1,56 @@
+<%- include('partials/head') %>
+<%- include('partials/navbar') %>
+
+<main id="conteudo" class="container conteudo conteudo--estreito">
+  <h1>Perfil e alertas</h1>
+  <%- include('partials/mensagens') %>
+
+  <section class="cartao">
+    <h2 class="titulo-secao">Seus dados</h2>
+    <form action="/perfil" method="post" class="formulario" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="campo">
+        <label for="nome">Nome</label>
+        <input id="nome" name="nome" type="text" required minlength="2" maxlength="80" value="<%= dados.nome %>">
+      </div>
+      <div class="campo">
+        <label for="email">E-mail</label>
+        <input id="email" type="email" value="<%= dados.email %>" disabled aria-describedby="dica-email">
+        <p class="dica" id="dica-email">O e-mail é usado no login e não pode ser alterado por aqui.</p>
+      </div>
+
+      <fieldset class="campo-grupo">
+        <legend>Alerta diário por e-mail</legend>
+        <label class="caixa-marcacao">
+          <input type="checkbox" name="receberAlerta" <%= dados.receberAlerta ? 'checked' : '' %>>
+          Quero receber o resumo do dia seguinte
+        </label>
+        <div class="campo">
+          <label for="horaAlerta">Horário de envio</label>
+          <select id="horaAlerta" name="horaAlerta">
+            <% for (let hora = 0; hora < 24; hora++) { %>
+              <option value="<%= hora %>" <%= Number(dados.horaAlerta) === hora ? 'selected' : '' %>><%= String(hora).padStart(2, '0') %>h</option>
+            <% } %>
+          </select>
+          <p class="dica">Horário de Brasília (fuso configurado no servidor).</p>
+        </div>
+      </fieldset>
+
+      <button class="botao botao--primario" type="submit">Salvar preferências</button>
+    </form>
+  </section>
+
+  <section class="cartao">
+    <h2 class="titulo-secao">Testar o alerta</h2>
+    <p class="texto-suave">
+      Envia agora o alerta com a previsão de amanhã para <strong><%= dados.email %></strong>.
+      <% if (!smtp) { %>Como o SMTP não está configurado, o e-mail será mostrado no console do servidor.<% } %>
+    </p>
+    <form action="/perfil/alerta-teste" method="post">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="botao botao--secundario" type="submit">✉️ Enviar alerta de teste agora</button>
+    </form>
+  </section>
+</main>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,34 @@
+const { Produtor } = require('../models');
+const { salvarERedirecionar, mensagensDeValidacao } = require('./ajudantes');
+
+exports.formulario = (req, res) => {
+  res.render('cadastro', { titulo: 'Criar conta', dados: {}, erros: [] });
+};
+
+exports.criar = async (req, res, next) => {
+  const { nome, email, senha, confirmacaoSenha } = req.body;
+  const dados = { nome: String(nome || '').trim(), email: String(email || '').trim() };
+  const erros = [];
+
+  const erroSenha = Produtor.validarSenha(senha);
+  if (erroSenha) erros.push(erroSenha);
+  if (senha !== confirmacaoSenha) erros.push('As senhas não conferem.');
+
+  if (erros.length) return res.status(422).render('cadastro', { titulo: 'Criar conta', dados, erros });
+
+  try {
+    const produtor = await Produtor.create({ ...dados, senhaHash: await Produtor.gerarHash(senha) });
+
+    // Gera uma sessão nova no login para evitar fixação de sessão.
+    return req.session.regenerate((erro) => {
+      if (erro) return next(erro);
+      req.session.produtor = { id: produtor.id, nome: produtor.nome, email: produtor.email };
+      req.flash('sucesso', 'Conta criada! Agora cadastre sua primeira roça.');
+      salvarERedirecionar(req, res, '/rocas/nova');
+    });
+  } catch (erro) {
+    const mensagens = mensagensDeValidacao(erro);
+    if (!mensagens) throw erro;
+    return res.status(422).render('cadastro', { titulo: 'Criar conta', dados, erros: mensagens });
+  }
+};
